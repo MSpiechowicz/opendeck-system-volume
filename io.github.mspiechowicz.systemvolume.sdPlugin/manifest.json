@@ -1,0 +1,175 @@
+{
+  "Name": "SystemVolume",
+  "Description": "Volume up, down and mute for your speakers and microphone, and one-press switching between output and input devices. Keys show the live level and follow the current device. Linux (PipeWire / PulseAudio), zero dependencies.",
+  "Author": "frogius",
+  "Version": "1.0.0",
+  "Icon": "icon",
+  "Category": "System Volume",
+  "CategoryIcon": "icon",
+  "SDKVersion": 2,
+  "CodePath": "run.sh",
+  "CodePathLin": "run.sh",
+  "Software": {
+    "MinimumVersion": "6.0"
+  },
+  "OS": [
+    {
+      "Platform": "linux",
+      "MinimumVersion": "0"
+    }
+  ],
+  "Actions": [
+    {
+      "Name": "Volume Up",
+      "UUID": "io.github.mspiechowicz.systemvolume.up",
+      "Icon": "icons/up",
+      "Tooltip": "Raise the volume of the current output. Hold to keep going.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-up",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    },
+    {
+      "Name": "Volume Down",
+      "UUID": "io.github.mspiechowicz.systemvolume.down",
+      "Icon": "icons/down",
+      "Tooltip": "Lower the volume of the current output. Hold to keep going.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-down",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    },
+    {
+      "Name": "Mute",
+      "UUID": "io.github.mspiechowicz.systemvolume.mute",
+      "Icon": "icons/mute",
+      "Tooltip": "Mute or unmute the current output.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-mute",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    },
+    {
+      "Name": "Output Device",
+      "UUID": "io.github.mspiechowicz.systemvolume.output",
+      "Icon": "icons/output",
+      "Tooltip": "Switch to the next output (speakers, headphones, monitor) in your list.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-output",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    },
+    {
+      "Name": "Mic Volume Up",
+      "UUID": "io.github.mspiechowicz.systemvolume.micup",
+      "Icon": "icons/micup",
+      "Tooltip": "Raise the volume of the current microphone. Hold to keep going.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-micup",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    },
+    {
+      "Name": "Mic Volume Down",
+      "UUID": "io.github.mspiechowicz.systemvolume.micdown",
+      "Icon": "icons/micdown",
+      "Tooltip": "Lower the volume of the current microphone. Hold to keep going.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-micdown",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    },
+    {
+      "Name": "Mic Mute",
+      "UUID": "io.github.mspiechowicz.systemvolume.micmute",
+      "Icon": "icons/micmute",
+      "Tooltip": "Mute or unmute the current microphone.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-micmute",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    },
+    {
+      "Name": "Input Device",
+      "UUID": "io.github.mspiechowicz.systemvolume.input",
+      "Icon": "icons/input",
+      "Tooltip": "Switch to the next microphone in your list.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-input",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
+    }
+  ]
+}

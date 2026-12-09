@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>System Volume</title>
+<style>
+  :root { color-scheme: dark; --acc: #20c9b5; }
+  body { margin: 0; padding: 10px 12px; font: 13px/1.45 system-ui, sans-serif; color: #e8eaed; background: transparent; }
+  .lbl { color: #9aa0a6; margin: 14px 0 6px; }
+  .lbl:first-child { margin-top: 2px; }
+  .card { background: #1b1d22; border: 1px solid #2a2e36; border-radius: 8px; padding: 9px 11px; }
+  .muted { color: #9aa0a6; }
+  .hint { color: #7d838b; font-size: 12px; margin-top: 6px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn { border: 1px solid #3a3f4b; background: #23262e; color: #e8eaed; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .btn:hover { border-color: var(--acc); }
+  .chip { border: 0; border-radius: 999px; padding: 3px 11px; font: inherit; font-size: 12px; font-weight: 700; color: #0b0d11; cursor: pointer; }
+  input[type=color] { width: 34px; height: 24px; border: 1px solid #3a3f4b; border-radius: 5px; background: none; padding: 1px; cursor: pointer; }
+  input[type=text], select { box-sizing: border-box; background: #13151a; color: #e8eaed; border: 1px solid #3a3f4b; border-radius: 6px; padding: 4px 7px; font: inherit; }
+  input[type=range] { flex: 1; accent-color: var(--acc); }
+  input:focus, select:focus { outline: none; border-color: var(--acc); }
+  .dev { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px solid #2a2e36; }
+  .dev:first-child { border-top: 0; }
+  .dev .name { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .dev .full { color: #7d838b; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev input[type=text] { width: 100%; }
+  .dev.off .name input, .dev.off select { opacity: 0.45; }
+  .ord { display: flex; flex-direction: column; }
+  .ord button { border: 0; background: none; color: #9aa0a6; cursor: pointer; padding: 0 4px; font-size: 11px; line-height: 1.2; }
+  .ord button:hover { color: var(--acc); }
+  .cur { color: var(--acc); font-size: 11px; font-weight: 700; }
+  .ok { color: #3ddc84; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="lbl" id="nowLbl">Current device</div>
+  <div class="card" id="now">Checking…</div>
+
+  <div id="levelBox" hidden>
+    <div class="lbl">Step per press</div>
+    <div class="card">
+      <div class="row"><input type="range" id="step" min="1" max="25" step="1"><b id="stepVal" style="min-width:38px;text-align:right"></b></div>
+      <div class="row" style="margin-top:8px"><label><input type="checkbox" id="boost"> Allow up to 150% (above 100% can distort)</label></div>
+      <div class="hint">Hold the key to keep changing the volume.</div>
+    </div>
+  </div>
+
+  <div id="devBox" hidden>
+    <div class="lbl">Devices this key switches between</div>
+    <div class="card">
+      <div id="devs"></div>
+      <div class="hint">Tick the devices to cycle through, in order (▲▼). Give them short names and icons for the key. With none ticked, the key cycles through all of them. The volume and mute keys always follow the device you switch to.</div>
+    </div>
+  </div>
+
+  <div class="lbl">Colours</div>
+  <div class="card">
+    <div class="row">
+      <label class="row">Normal <input type="color" id="color"></label>
+      <label class="row" id="mutedWrap">Muted <input type="color" id="mutedColor"></label>
+    </div>
+    <div class="row" id="presets" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="all">Use these colours on all keys</button><span class="hint ok" id="allMsg"></span></div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const PRESETS = [["Teal", "#20c9b5", "#ff4b5c"], ["Blue", "#3b8cff", "#ff4b5c"], ["Violet", "#9b6bff", "#ff5c7a"], ["Amber", "#ffb020", "#ff4b5c"], ["Green", "#3ddc84", "#ff4b5c"], ["Mono", "#d0d4da", "#ff4b5c"]];
+const ICONS = { speaker: "Speaker", headphones: "Headphones", headset: "Headset", monitor: "Monitor / TV", mic: "Microphone", webcam: "Webcam" };
+let ws = null, uuid = "", action = "", settings = {}, devices = [], current = "", sideName = "output";
+const kind = () => action.split(".").pop();
+const isDevKey = () => kind() === "output" || kind() === "input";
+
+function sendToPlugin(payload) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ event: "sendToPlugin", action, context: uuid, payload })); }
+function save(patch) { settings = { ...settings, ...patch }; sendToPlugin({ type: "settings", settings }); }
+
+// ---- colours ----
+function showColors() {
+  $("color").value = settings.color || "#20c9b5";
+  $("mutedColor").value = settings.mutedColor || "#ff4b5c";
+  document.documentElement.style.setProperty("--acc", $("color").value);
+}
+$("color").addEventListener("input", () => { save({ color: $("color").value }); showColors(); });
+$("mutedColor").addEventListener("input", () => save({ mutedColor: $("mutedColor").value }));
+for (const [name, c, m] of PRESETS) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = name; b.style.background = c;
+  b.onclick = () => { save({ color: c, mutedColor: m }); showColors(); };
+  $("presets").append(b);
+}
+$("all").addEventListener("click", () => {
+  sendToPlugin({ type: "colorsAll", color: $("color").value, mutedColor: $("mutedColor").value });
+  $("allMsg").textContent = "Done."; setTimeout(() => ($("allMsg").textContent = ""), 2000);
+});
+
+// ---- step ----
+function showStep() {
+  $("step").value = settings.step || 5; $("stepVal").textContent = ($("step").value) + "%";
+  $("boost").checked = Number(settings.max) > 100;
+}
+$("step").addEventListener("input", () => { $("stepVal").textContent = $("step").value + "%"; save({ step: Number($("step").value) }); });
+$("boost").addEventListener("change", () => save({ max: $("boost").checked ? 150 : 100 }));
+
+// ---- device list (switch keys) ----
+// The panel keeps one stable row order (ticked devices first, in the key's order, then
+// the rest), so ticking a row never moves it under the mouse; ▲▼ change the order.
+// The key's list = the ticked rows, in this order.
+let order = null; // device names, in display order
+let meta = {};    // name -> { label, icon } typed in this panel
+function rows() {
+  const list = settings.devices || [];
+  if (!order) {
+    order = [...list.map((m) => m.name), ...devices.map((d) => d.name).filter((n) => !list.some((m) => m.name === n))];
+    for (const m of list) meta[m.name] = { label: m.label || "", icon: m.icon || "" };
+  }
+  for (const d of devices) if (!order.includes(d.name)) order.push(d.name);
+  const on = new Set(list.map((m) => m.name)), byName = new Map(devices.map((d) => [d.name, d]));
+  return order.filter((n) => byName.has(n) || on.has(n)).map((n) => ({ name: n, label: (meta[n] || {}).label || "", icon: (meta[n] || {}).icon || "", dev: byName.get(n), on: on.has(n) }));
+}
+function writeList(rs, redraw = true) {
+  save({ devices: rs.filter((r) => r.on).map((r) => ({ name: r.name, label: r.label || "", icon: r.icon || "" })) });
+  if (redraw) renderDevs();
+}
+function renderDevs() {
+  const rs = rows();
+  $("devs").innerHTML = rs.map((r, i) => {
+    const d = r.dev, title = d ? d.label : r.name + " (not connected)";
+    const icon = r.icon || (d && d.icon) || "speaker";
+    return `<div class="dev ${r.on ? "" : "off"}" data-i="${i}">
+      <input type="checkbox" ${r.on ? "checked" : ""} data-act="on">
+      <div class="name"><input type="text" data-act="label" value="${esc(r.label)}" placeholder="${esc(d ? d.short : r.name)}">
+        <span class="full">${r.name === current ? '<span class="cur">● current</span> ' : ""}${esc(title)}</span></div>
+      <select data-act="icon">${Object.entries(ICONS).map(([k, v]) => `<option value="${k}" ${k === icon ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <span class="ord"><button data-act="up" title="Earlier">▲</button><button data-act="down" title="Later">▼</button></span>
+    </div>`;
+  }).join("") || '<span class="muted">No devices found.</span>';
+}
+$("devs").addEventListener("input", (e) => {
+  const row = e.target.closest(".dev"); if (!row) return;
+  const rs = rows(), r = rs[Number(row.dataset.i)], act = e.target.dataset.act;
+  meta[r.name] = meta[r.name] || { label: "", icon: "" };
+  if (act === "on") r.on = e.target.checked;
+  if (act === "label") { r.label = meta[r.name].label = e.target.value.slice(0, 24); r.on = true; }
+  if (act === "icon") { r.icon = meta[r.name].icon = e.target.value; r.on = true; }
+  // typing: don't redraw (keeps the cursor); the tick still shows it is in the list
+  if (act === "label") { row.classList.remove("off"); row.querySelector("[data-act=on]").checked = true; writeList(rs, false); }
+  else writeList(rs);
+});
+$("devs").addEventListener("click", (e) => {
+  const act = e.target.dataset && e.target.dataset.act; if (act !== "up" && act !== "down") return;
+  const i = Number(e.target.closest(".dev").dataset.i), names = rows().map((r) => r.name), j = act === "up" ? i - 1 : i + 1;
+  if (j < 0 || j >= names.length) return;
+  const a = order.indexOf(names[i]), b = order.indexOf(names[j]);
+  [order[a], order[b]] = [order[b], order[a]];
+  writeList(rows());
+});
+
+// ---- status ----
+function show(s) {
+  sideName = s.side; devices = s.devices || []; current = s.default;
+  const d = devices.find((x) => x.name === s.default);
+  $("nowLbl").textContent = sideName === "input" ? "Current microphone" : "Current output";
+  $("now").innerHTML = !s.ok ? '<span class="muted">No audio server found (pactl).</span>'
+    : d ? `<b>${esc(d.label)}</b><div class="muted">${d.muted ? "Muted" : d.volume + "%"}</div>` : '<span class="muted">None</span>';
+  if (isDevKey() && !document.activeElement.closest?.(".dev")) renderDevs();
+}
+
+function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+  uuid = inUUID;
+  let info = {};
+  try { info = typeof inActionInfo === "string" ? JSON.parse(inActionInfo) : inActionInfo || {}; } catch {}
+  action = info.action || "";
+  settings = (info.payload && info.payload.settings) || {};
+  $("levelBox").hidden = !/^(mic)?(up|down)$/.test(kind());
+  $("devBox").hidden = !isDevKey();
+  $("mutedWrap").hidden = isDevKey();
+  showColors(); showStep();
+  ws = new WebSocket("ws://127.0.0.1:" + inPort);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ event: inRegisterEvent, uuid: inUUID }));
+    sendToPlugin({ type: "status" });
+    setInterval(() => sendToPlugin({ type: "status" }), 2000);
+  };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.event === "didReceiveSettings" && m.payload && m.payload.settings) { settings = m.payload.settings; showColors(); showStep(); }
+    if (m.event !== "sendToPropertyInspector" || !m.payload) return;
+    if (m.payload.type === "status") { if (m.payload.settings) settings = { ...m.payload.settings, ...settings }; show(m.payload); }
+  };
+}
+</script>
+</body>
+</html>
