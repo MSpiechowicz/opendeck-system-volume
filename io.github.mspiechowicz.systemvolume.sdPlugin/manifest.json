@@ -2,7 +2,7 @@
   "Name": "System Volume",
   "Description": "Volume up, down and mute for your speakers and microphone, and one-press switching between output and input devices. Keys show the live level and follow the current device. Linux (PipeWire / PulseAudio), native binary, nothing else to install.",
   "Author": "frogius",
-  "Version": "2.0.0",
+  "Version": "2.0.1",
   "Icon": "icon",
   "Category": "System Volume",
   "CategoryIcon": "icon",
