@@ -1,6 +1,6 @@
 # opendeck-system-volume
 
-**SystemVolume** is a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that puts your speaker and microphone volume on Stream Deck keys: up, down, mute, and one-press switching between output and input devices. It runs on Linux (PipeWire or PulseAudio) with no dependencies beyond plain Node.js ≥ 22.
+**SystemVolume** is a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that puts your speaker and microphone volume on Stream Deck keys: up, down, mute, and one-press switching between output and input devices. It runs on Linux (PipeWire or PulseAudio) as a small native binary built on the [OpenAction API Rust crate](https://github.com/OpenActionAPI/rust), so there is nothing else to install.
 
 ![keys: volume up, down, mute, output device, mic up, mic down, mic mute (muted), input device](docs/keys.png)
 
@@ -38,7 +38,7 @@ The plugin talks to the sound server with `pactl`, which works with PipeWire (th
 ## Requirements
 
 - Linux with PipeWire (`pipewire-pulse`) or PulseAudio, and `pactl` (package `libpulse` / `pulseaudio-utils`).
-- Node.js ≥ 22 (`node --version`).
+- x86_64 or aarch64, glibc ≥ 2.35, OpenDeck ≥ 6.0.
 
 ## Installation
 
@@ -51,9 +51,12 @@ The plugin talks to the sound server with `pactl`, which works with PipeWire (th
 
 ### Option B: from source (git clone)
 
+Needs a Rust toolchain ([rustup](https://rustup.rs)).
+
 ```bash
 git clone https://github.com/MSpiechowicz/opendeck-system-volume.git
 cd opendeck-system-volume
+./build-zip.sh   # builds the binary and copies it into the plugin folder
 ln -s "$PWD/io.github.mspiechowicz.systemvolume.sdPlugin" ~/.config/opendeck/plugins/
 pkill -x opendeck || true
 setsid opendeck >/dev/null 2>&1 &
@@ -63,14 +66,16 @@ setsid opendeck >/dev/null 2>&1 &
 
 - **The keys say "No audio server":** `pactl` is missing or can't reach the sound server. Check `pactl info`.
 - **A device is missing from the list:** it isn't connected or is turned off in the system's sound settings (its profile is "Off"). The list updates as soon as it appears.
-- **The keys stay on their default images:** the plugin couldn't find Node.js ≥ 22. Check `node --version`, or start OpenDeck with `VOLUME_NODE=/path/to/node`.
+- **The keys stay on their default images:** the plugin binary did not start. Look at `~/.local/share/opendeck/logs/plugins/io.github.mspiechowicz.systemvolume.sdPlugin.log`. A source checkout needs `./build-zip.sh` first, which puts the binary into the plugin folder.
 
 ## Releases (automatic)
 
-Every push to `main` that changes the plugin folder (or `build-zip.sh`) builds a release: [`.github/workflows/release.yml`](.github/workflows/release.yml) picks the next version from the [Conventional Commits](https://www.conventionalcommits.org/) messages since the last tag (`fix:` bumps the patch number, `feat:` the minor one). It writes the version into `manifest.json`, then builds the zip and publishes it as a GitHub Release.
+Every push to `main` that changes the plugin folder, the Rust sources (`src/`, `Cargo.*`) or `build-zip.sh` builds a release: [`.github/workflows/release.yml`](.github/workflows/release.yml) runs the tests, builds the binary for x86_64 and aarch64 Linux, picks the next version from the [Conventional Commits](https://www.conventionalcommits.org/) messages since the last tag (`fix:` bumps the patch number, `feat:` the minor one). It writes the version into `manifest.json`, then builds the zip and publishes it as a GitHub Release.
 
 ```bash
-./build-zip.sh                  # dist/SystemVolume.zip (the version comes from manifest.json)
+cargo test --release            # unit tests + a protocol test (fake OpenDeck, fake pactl)
+./build-zip.sh                  # builds the binary, then dist/SystemVolume.zip (version from manifest.json)
+target/release/systemvolume --devices   # what the plugin reads from the sound server
 tools/make-icons.sh             # renders every icon SVG to PNG (1x + @2x) and docs/store-icon.png
 python3 tools/next-version.py   # prints the version the next release would get
 ```
@@ -78,16 +83,20 @@ python3 tools/next-version.py   # prints the version the next release would get
 ## Repo layout
 
 ```
-├── .github/workflows/release.yml # auto version + zip + GitHub Release on push to main
-├── build-zip.sh                 # packages the plugin into dist/SystemVolume.zip
+├── .github/workflows/release.yml # test, build, auto version + zip + GitHub Release on push to main
+├── Cargo.toml / Cargo.lock      # Rust package
+├── src/
+│   ├── main.rs                  # OpenAction actions, hold-to-repeat, frame timer, live updates
+│   ├── keys.rs                  # per-key state, what a press does, device lists
+│   ├── audio.rs                 # pactl: devices, volume, mute, default device, subscribe
+│   └── render.rs                # key frames (SVG)
+├── tests/protocol.rs            # fake OpenDeck + fake pactl driving the real binary
+├── build-zip.sh                 # builds the binary and packages dist/SystemVolume.zip
 ├── docs/                        # key sheet, store icon
 ├── tools/                       # next-version.py, make-icons.sh
 └── io.github.mspiechowicz.systemvolume.sdPlugin/
     ├── manifest.json            # plugin + the eight actions
-    ├── run.sh                   # launcher: finds Node ≥ 22, scrubs AppImage/Flatpak env
-    ├── plugin.js                # SDK v2 protocol, key state, actions, hold-to-repeat
-    ├── audio.js                 # pactl: devices, volume, mute, default device, live changes
-    ├── render.js                # key frames (SVG)
+    ├── <target>/bin/systemvolume # the binary (built, not in git)
     ├── pi/inspector.html        # settings panel: step, device list, colours
     ├── icon.svg / icon.png      # plugin icon (+ @2x)
     └── icons/                   # action list icons + default key images (SVG + PNG)

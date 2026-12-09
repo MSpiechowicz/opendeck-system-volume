@@ -1,14 +1,17 @@
 {
   "Name": "SystemVolume",
-  "Description": "Volume up, down and mute for your speakers and microphone, and one-press switching between output and input devices. Keys show the live level and follow the current device. Linux (PipeWire / PulseAudio), zero dependencies.",
+  "Description": "Volume up, down and mute for your speakers and microphone, and one-press switching between output and input devices. Keys show the live level and follow the current device. Linux (PipeWire / PulseAudio), native binary, nothing else to install.",
   "Author": "frogius",
   "Version": "1.0.0",
   "Icon": "icon",
   "Category": "System Volume",
   "CategoryIcon": "icon",
   "SDKVersion": 2,
-  "CodePath": "run.sh",
-  "CodePathLin": "run.sh",
+  "CodePaths": {
+    "x86_64-unknown-linux-gnu": "x86_64-unknown-linux-gnu/bin/systemvolume",
+    "aarch64-unknown-linux-gnu": "aarch64-unknown-linux-gnu/bin/systemvolume"
+  },
+  "CodePathLin": "x86_64-unknown-linux-gnu/bin/systemvolume",
   "Software": {
     "MinimumVersion": "6.0"
   },
