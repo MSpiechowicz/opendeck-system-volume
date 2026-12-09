@@ -1,6 +1,6 @@
 # opendeck-system-volume
 
-**SystemVolume** is a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that puts your speaker and microphone volume on Stream Deck keys: up, down, mute, and one-press switching between output and input devices. It runs on Linux (PipeWire or PulseAudio) as a small native binary built on the [OpenAction API Rust crate](https://github.com/OpenActionAPI/rust), so there is nothing else to install.
+**System Volume** is a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that puts your speaker and microphone volume on Stream Deck keys: up, down, mute, and one-press switching between output and input devices. It runs on Linux (PipeWire or PulseAudio) as a small native binary built on the [OpenAction API Rust crate](https://github.com/OpenActionAPI/rust), so there is nothing else to install.
 
 ![keys: volume up, down, mute, output device, mic up, mic down, mic mute (muted), input device](docs/keys.png)
 

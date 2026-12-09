@@ -1,5 +1,5 @@
 #!/bin/sh
-# Packages the plugin into dist/<Name>.zip, ready for OpenDeck: Plugins -> Install
+# Packages the plugin into dist/<Name without spaces>.zip, ready for OpenDeck: Plugins -> Install
 # from file (the zip must contain the .sdPlugin folder at its root — that is what
 # OpenDeck's zip extractor looks for). The version comes from manifest.json.
 #
@@ -14,7 +14,7 @@ if [ -z "$SKIP_BUILD" ]; then
   mkdir -p "$SRC/$TARGET/bin"
   cp target/release/systemvolume "$SRC/$TARGET/bin/systemvolume"
 fi
-NAME="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['Name'])" "$SRC/manifest.json")"
+NAME="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['Name'].replace(' ', ''))" "$SRC/manifest.json")"
 OUT="dist/$NAME.zip"
 mkdir -p dist
 python3 - "$SRC" "$OUT" << 'PY'
